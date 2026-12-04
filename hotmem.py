@@ -248,10 +248,18 @@ STOPWORDS = frozenset(
 
 def _fts_query(q):
     """Words -> prefix terms. Stopwords are skipped, unless the query has nothing else. Long words are cut to 5 letters: a crude stemmer that catches word forms
-    in Russian and other inflected languages (памяти/память, sessions/session)."""
+    in Russian and other inflected languages (памяти/память, sessions/session). Two-letter words written in upper case (CI, UI, DB, PR) are kept as exact
+    tokens: they are usually acronyms, and a prefix term would also match longer words starting with them. The case check has to happen before
+    lower-casing, so it runs on the original query. Stopwords fall back to being searched only when the query has neither content words nor acronyms:
+    otherwise a stopword next to an acronym would match every session containing the stopword."""
     words = [w for w in re.findall(r'\w+', q.lower()) if len(w) >= 3]
-    words = [w for w in words if w not in STOPWORDS] or words
-    return ' OR '.join('"%s"*' % (w[:5] if len(w) > 6 else w) for w in words)
+    words = [w for w in words if w not in STOPWORDS]
+    acronyms = ['"%s"' % w.lower() for w in re.findall(r'\w+', q) if len(w) == 2 and w.isupper() and w.isalpha()]
+    if not words and not acronyms:
+        words = [w for w in re.findall(r'\w+', q.lower()) if len(w) >= 3]
+    terms = ['"%s"*' % (w[:5] if len(w) > 6 else w) for w in words]
+    terms += acronyms
+    return ' OR '.join(terms)
 
 
 def search(q, n=8):
