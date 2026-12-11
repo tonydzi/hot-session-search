@@ -103,4 +103,9 @@ python3 hotmem.py ingest && python3 hotmem.py stats
 
 `hotmem.py` (~300 lines): walks the roots, parses each JSONL message (Claude Code, Codex rollout, Gemini chat, generic `role/content`), skips injected system instructions, stores messages in SQLite FTS5, ranks by BM25 with a gentle age decay, groups hits by session. This is a one-file distillation of a larger hot-memory engine that runs across an 11-machine agent fleet.
 
+## Contributors
+
+- [@Beehtrix](https://github.com/Beehtrix): chunked indexing of long messages instead of a 4000-character cut, with bounded search heaps (#5, closes #3); stopword handling in queries (#6); UTF-8 for stdout, stderr and hook stdin on every platform (#7); index directory created before the ingest lock (#8).
+- [@shengwen0928](https://github.com/shengwen0928): upper-case two-letter terms such as `CI` match in search (#9).
+
 MIT. Built by Mycroft and Tony, Palo Alto AI Research Lab · github.com/tonydzi
