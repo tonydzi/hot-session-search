@@ -57,8 +57,34 @@ def roots():
     return out
 
 
+def _ensure_db_dir():
+    default_dir = HOME / '.hotmem'
+    is_default = DB.parent == default_dir
+    existed = DB.parent.exists()
+    if os.name == 'posix' and is_default and not existed:
+        DB.parent.mkdir(parents=True, exist_ok=True, mode=0o700)
+        os.chmod(DB.parent, 0o700)
+    else:
+        DB.parent.mkdir(parents=True, exist_ok=True)
+
+
+def _tighten_db_permissions():
+    if os.name != 'posix':
+        return
+    if not DB.exists():
+        fd = os.open(str(DB), os.O_CREAT | os.O_RDWR, 0o600)
+        os.close(fd)
+    for suffix in ('', '-wal', '-shm', '-journal'):
+        p = Path(str(DB) + suffix)
+        if p.exists():
+            try:
+                os.chmod(p, 0o600)
+            except OSError:
+                pass
+
+
 def connect():
-    DB.parent.mkdir(parents=True, exist_ok=True)
+    _ensure_db_dir()
     con = sqlite3.connect(DB)
     con.executescript('''
     CREATE TABLE IF NOT EXISTS files(path TEXT PRIMARY KEY, mtime REAL, size INT, source TEXT);
@@ -178,7 +204,7 @@ def parse(path):
 
 def ingest(quiet=False):
     lock = Path(str(DB) + '.lock')
-    DB.parent.mkdir(parents=True, exist_ok=True)         # fresh install: the lock lives next to the index
+    _ensure_db_dir()                                     # fresh install: the lock lives next to the index
     try:
         fd = os.open(str(lock), os.O_CREAT | os.O_EXCL | os.O_WRONLY)
         os.close(fd)
@@ -191,6 +217,7 @@ def ingest(quiet=False):
     t0, cutoff = time.time(), time.time() - DAYS * 86400
     con = None
     try:
+        _tighten_db_permissions()
         con = connect()
         ver = con.execute("SELECT value FROM meta WHERE key='index_version'").fetchone()
         stale = ver is None or ver[0] != INDEX_VERSION       # indexed by an older parse(): re-read every file
