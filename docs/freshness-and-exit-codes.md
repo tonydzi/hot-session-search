@@ -34,7 +34,7 @@ exit 3
 |---|---|---|---|
 | 0 | found something (warnings may be printed) | finished, or another ingest is already running | index is current |
 | 1 | nothing found, index is current | | |
-| 2 | bad usage, or no searchable words | bad usage | |
+| 2 | bad usage, no searchable words, or `--linked` failed | bad usage | |
 | 3 | no index, or it cannot be opened | index cannot be opened | no index, or it cannot be opened |
 | 4 | nothing found, and the index is stale, incomplete or empty, or a folder or file could not be read or was skipped | stopped at its time budget | index is stale, incomplete or empty |
 

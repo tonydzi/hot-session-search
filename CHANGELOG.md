@@ -5,6 +5,7 @@
 ### Added
 
 - `search --recent DAYS [--deep]`: sessions with a recent last message first, older ones only when nothing recent fits or on request ([docs/recent-first.md](docs/recent-first.md)).
+- `search --linked`: up to three more sessions that name the same rare file, code name or session id as the best results, printed below them with the reason and the file that holds the name. Lives in `session_graph.py`; `hotmem.py` still works alone ([docs/linked-sessions.md](docs/linked-sessions.md)).
 - `HOTMEM_NOTES`: folders of Markdown memory notes, searched next to sessions and labelled `note` ([docs/notes-and-raw-evidence.md](docs/notes-and-raw-evidence.md)).
 - `HOTMEM_RAW`: folders of exported chats and transcripts, in a part of their own and labelled `raw` ([docs/notes-and-raw-evidence.md](docs/notes-and-raw-evidence.md)).
 - `ingest` names the first five files or folders it could not read, each with a short reason; `search` and `stats` name the first one.
@@ -17,7 +18,7 @@
 - Recent-first search reports matching results omitted beyond the limit of each printed part; plain search output is unchanged.
 
 - The message about a missing `HOTMEM_ROOTS` folder now ends in "not found or not open to you".
-- `--recent` and `--deep` are options of `search` and no longer search words.
+- `--recent`, `--deep` and `--linked` are options of `search` and no longer search words.
 
 ### Fixed
 

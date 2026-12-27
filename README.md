@@ -86,11 +86,13 @@ An empty answer is only worth something if you know what was searched, so 1.1 te
 
 **Secret masking.** Tokens, passwords and private keys are replaced with `[secret]` before text enters the index. It is a filter, not a guarantee. [docs/secret-masking.md](docs/secret-masking.md)
 
-## Optional: recent first, notes and raw evidence
+## Optional: recent first, linked sessions, notes and raw evidence
 
-All three are off by default and leave a plain search as it is.
+All four are off by default and leave a plain search as it is.
 
 **Recent first.** With a long window, `search --recent 7 "invoice export"` answers from sessions whose last message is at most 7 days old. Older ones open only when nothing recent fits, or with `--deep`. [docs/recent-first.md](docs/recent-first.md)
+
+**Linked sessions.** `search --linked "invoice export"` adds up to three sessions that name the same rare file, code name or session id as the best results, even when they hold none of your words. In our test of the idea, links helped with questions that need two sessions and gave no clear gain or a small loss on questions that need one; this option itself is not measured. [docs/linked-sessions.md](docs/linked-sessions.md)
 
 **Memory notes.** `HOTMEM_NOTES="~/.claude/projects/*/memory"` puts the Markdown notes of all your projects next to the sessions, labelled `note`. [docs/notes-and-raw-evidence.md](docs/notes-and-raw-evidence.md)
 
@@ -134,6 +136,8 @@ python3 hotmem.py ingest && python3 hotmem.py coverage
 - Session formats of grok, kimi, muse and zcode were not tried with the parser. Mistral Vibe's legacy `messages.jsonl` layout is covered by an invented fixture using `HOTMEM_ROOTS`; other Vibe formats have not been verified. `hotmem.py coverage` shows `NO TEXT` when a format is not understood.
 - Secret masking is best effort: a password written in plain prose is not recognised.
 - `--recent`, `HOTMEM_NOTES` and `HOTMEM_RAW` were tested on invented files only. The two-thirds rule that decides when a recent session is enough was not measured on real questions, and no person outside the project has reviewed this code yet.
+- `--linked` was tested on invented sessions only, its effect on real questions was not measured, and no person outside the project has reviewed it. Its tests come from the same model that wrote it.
+- Two model families (OpenAI and Google) read `--linked` twice. After the first fixes Google had no objection; OpenAI found one more fault in how failures are reported. It is fixed, and OpenAI has not read that fix.
 - Four other model families read version 1.1.0. One (OpenAI) objected; its findings are fixed; it has read all of the fixes except the last one, for a chat file whose `messages` is not a list.
 - Two model families read `--recent`, `HOTMEM_NOTES` and `HOTMEM_RAW`: Qwen had no objection, OpenAI did. Its findings are fixed and have not been sent back.
 
@@ -141,7 +145,7 @@ Found something? The [open issues](https://github.com/tonydzi/hot-session-search
 
 ## How it is built
 
-`hotmem.py` (about 1200 lines): walks the roots, parses each JSONL message (Claude Code, Codex rollout, Gemini chat, generic `role/content`), reads notes and raw text files whole, skips injected system instructions, stores messages in SQLite FTS5, ranks by BM25 with a gentle age decay and the share of matched words, groups hits by session. Tests: `python3 -m unittest` and `python3 -m unittest discover -s tests`, standard library only. This is a one-file distillation of a larger hot-memory engine that runs across several machines.
+`hotmem.py` (about 1270 lines): walks the roots, parses each JSONL message (Claude Code, Codex rollout, Gemini chat, generic `role/content`), reads notes and raw text files whole, skips injected system instructions, stores messages in SQLite FTS5, ranks by BM25 with a gentle age decay and the share of matched words, groups hits by session. `session_graph.py` (about 140 lines) is loaded only by `search --linked`. Tests: `python3 -m unittest` and `python3 -m unittest discover -s tests`, standard library only. This is a distillation of a larger hot-memory engine that runs across several machines.
 
 ## Contributors
 

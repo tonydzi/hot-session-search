@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
 """hotmem.py: hot search over the last N days of ALL your agent sessions (Claude Code, Codex, Gemini, any JSONL).
 
-One file, Python stdlib only, SQLite FTS5. No LLM, no network, no server.
+One file, except that search --linked also needs session_graph.py. Python stdlib only, SQLite FTS5.
+No LLM, no network, no server.
 
   python3 hotmem.py ingest              # (re)index sessions modified in the last 14 days (incremental)
   python3 hotmem.py search "my query"   # best sessions first: path, date, snippet
@@ -11,8 +12,9 @@ One file, Python stdlib only, SQLite FTS5. No LLM, no network, no server.
 
 Options: ingest --budget SECONDS (stop cleanly, continue next run) | search --all (no demotion of automated runs)
          search --recent DAYS [--deep] (recent sessions first, older ones only when needed)
+         search --linked (also sessions that name the same rare file, code name or session id as the best results)
          coverage --json, --ignore NAME[,NAME]
-Exit codes: 0 found / done / covered, 1 nothing found or a coverage gap, 2 bad usage,
+Exit codes: 0 found / done / covered, 1 nothing found or a coverage gap, 2 bad usage or --linked failed,
             3 no readable index, 4 index stale, incomplete or empty, so "nothing found" proves nothing.
 
 Where it looks (edit with env HOTMEM_ROOTS, separated by ':' on mac/linux, ';' on Windows):
@@ -1103,9 +1105,42 @@ def _shown_and_hidden(hits, deep, everything):
     return shown, 'not shown, but matching at least one word: %s. Add --deep to see them' % ', '.join(left) if left else ''
 
 
+def _linked_part(shown, everything):
+    """The extra lines of --linked: other sessions that name the same rare file, code name or session id as the best
+    results. Nothing above these lines changes. Printed also when empty, so that silence is not mistaken for a search."""
+    import session_graph                                 # search_cli has called _link_module_problem
+    # 'result N' in the text is the Nth printed result; raw evidence and automated runs have a number but start no links
+    start = [(i, h['session']) for i, h in enumerate(shown, 1) if h['source'] != 'raw' and (everything or not h['auto'])]
+    con = connect()
+    try:
+        hits, notes = session_graph.linked(con, start, {h['session'] for h in shown}, everything)
+    finally:
+        con.close()
+    lines = ['linked sessions (they name the same file or code name, your words may be missing):']
+    for h in hits:
+        lines.append('- [%s · %s] %s | %s | %s' % (h['source'], h['ts'][:16], mask_secrets(h['title'])[:80],
+                                                  mask_secrets(session_graph.describe(h['why'])), h['path']))
+    if not hits:
+        lines.append('  none outside the results above' if start else '  none: every result above is raw or automated')
+    return '\n'.join(lines + ['! ' + note for note in notes])
+
+
+def _link_module_problem():
+    """Why session_graph.py, the only optional file, cannot be used; '' when it can. A plain search never asks."""
+    if not Path(__file__).resolve().with_name('session_graph.py').is_file():
+        return '--linked needs session_graph.py in the same folder as hotmem.py'
+    try:
+        from session_graph import describe, linked  # noqa: F401
+    except Exception as e:                               # broken, locked or half copied: name it, not the index
+        return '--linked cannot load session_graph.py: %s' % _why(e)
+    return ''
+
+
 def search_cli(args):
-    everything, deep, recent = '--all' in args, '--deep' in args, None
-    args = [part for a in args if a not in ('--all', '--deep')
+    """The `search` command: read the options, print the results or say why there are none, return the exit code.
+    A failure while reading the index is left to main()."""
+    everything, deep, linked, recent = '--all' in args, '--deep' in args, '--linked' in args, None
+    args = [part for a in args if a not in ('--all', '--deep', '--linked')
             for part in (a.split('=', 1) if a.startswith('--recent=') else [a])]
     if '--recent' in args:
         i = args.index('--recent')
@@ -1114,7 +1149,7 @@ def search_cli(args):
             if math.isfinite(recent):
                 del args[i:i + 2]
     if '--recent' in args or (deep and recent is None):
-        print('usage: hotmem.py search [--all] [--recent DAYS [--deep]] WORDS')
+        print('usage: hotmem.py search [--all] [--linked] [--recent DAYS [--deep]] WORDS')
         return USAGE
     q = ' '.join(args)
     if not _terms(q):
@@ -1127,8 +1162,19 @@ def search_cli(args):
     state = _state()
     if hits:
         shown, hidden = _shown_and_hidden(hits, deep, everything) if recent is not None else (hits, '')
-        print(_fmt(shown, last, state, recent) + ('\n' + hidden if hidden else ''))
-        return OK
+        print(_fmt(shown, last, state, recent))
+        more, failed = '', ''
+        if linked:                                       # the search itself worked: whatever fails here, keep it
+            failed = _link_module_problem()
+            try:
+                more = '' if failed else _linked_part(shown, everything)
+            except Exception as e:
+                failed = '--linked failed: %s' % _why(e)
+            failed += '. The results above do not depend on it. Run again without --linked' if failed else ''
+        for part in (more, hidden, failed):
+            if part:
+                print(part)
+        return USAGE if failed else OK
     if state['problems'] or state['notes']:                # an unread folder or file may hold the answer
         print('nothing found, but the index cannot prove absence:')
         print('\n'.join(_warnings(state)))
