@@ -26,7 +26,7 @@ The first part is exactly what a search without `--linked` prints. The second pa
 
 Automated runs are not offered and do not count towards the six, unless you add `--all`. Raw evidence is never offered. The code is in `session_graph.py`, next to `hotmem.py`. It works at search time on the existing index, so nothing has to be rebuilt and nothing is written to the index. When that file is missing, broken or locked, or following the links fails, for example on a database error, the normal results are still printed, then the reason, and the exit code is 2.
 
-Otherwise the exit codes are those of a plain search. When keyword search finds nothing there is nothing to start from, and `--linked` adds nothing. The warnings about a stale index or an unread file stay above the results; with one of them, "none outside the results above" proves nothing. Without one it means that no other session shares a name that at most six sessions hold.
+Otherwise the exit codes are those of a plain search. When keyword search finds nothing there is nothing to start from, and `--linked` adds nothing. The warnings about a stale index or an unread file stay above the results; with one of them, "none outside the results above" proves nothing. Without one it means that no other session shares a name that at most six sessions hold. If names were skipped because they occur in more than six sessions, an empty linked part also reports how many distinct names were skipped.
 
 Measured on two sets of 3,000 invented sessions with 300,000 messages each (macOS, Python 3.9), one query per set: 0.53 s with `--linked` against 0.25 s without, and 0.38 s against 0.11 s. Text made of long repeated runs can take longer.
 

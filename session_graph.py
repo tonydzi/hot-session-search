@@ -75,7 +75,8 @@ def linked(con, seeds, shown, everything=False):
     hits        best first, at most SHOW: {'session', 'path', 'source', 'ts', 'title', 'why': [(printed number, text)]}.
                 One session can be several files (Claude Code keeps helper runs apart): path is the file that holds
                 most of the shared names, and ts and title are those of that file
-    notes       one line for every result whose names were not all looked up"""
+    notes       one line for every result whose names were not all looked up, and a count of too-common names
+                if no links were found"""
     info = {}                                            # session -> {path: (source, title, last ts, auto)}
     for session, path, *rest in con.execute(
             '''SELECT r.session, r.path, r.source, r.title, MAX(r.ts), COALESCE(f.auto, 0)
@@ -123,6 +124,12 @@ def linked(con, seeds, shown, everything=False):
         path = min(where[s], key=lambda p: (-round(where[s][p], 9), len(p), p))
         source, title, ts, _ = info[s].get(path) or min(info[s].values())     # a parallel ingest may have added the file
         hits.append({'session': s, 'path': path, 'source': source, 'title': title, 'ts': ts, 'why': why[s]})
+    if not hits:
+        common = sum(len(sessions) > MOST_SESSIONS for sessions in known.values())
+        if common == 1:
+            notes.append('1 shared name was skipped, it is in more than %d sessions' % MOST_SESSIONS)
+        elif common > 1:
+            notes.append('%d shared names were skipped, each is in more than %d sessions' % (common, MOST_SESSIONS))
     return hits, notes
 
 

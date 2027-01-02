@@ -60,13 +60,36 @@ class LinkedTest(HotmemTest):
         for i in range(5):
             self.session('more%d' % i, ('user', 'again pdf_layout.py'))
         self.make()                                                                   # seven sessions with the name
-        self.assertIn('none outside the results above', self.linked('quokka'))
+        out = self.linked('quokka')
+        self.assertIn('none outside the results above', out)
+        self.assertIn('! 1 shared name was skipped, it is in more than 6 sessions', out)
         (self.sessions / 'more0.jsonl').unlink()                                      # six
-        self.assertIn('shares pdf_layout.py', self.linked('quokka'))
+        out = self.linked('quokka')
+        self.assertIn('shares pdf_layout.py', out)
+        self.assertNotIn('shared name was skipped', out)
+
+    def test_common_names_are_counted_once_across_results(self):
+        for i in range(5):
+            self.session('more%d' % i, ('user', 'pdf_layout.py retry_budget'))
+        self.session('first', ('user', 'quokka pdf_layout.py pdf_layout.py retry_budget'))
+        self.session('second', ('user', 'quokka pdf_layout.py retry_budget'))
+        out = self.linked('quokka')
+        self.assertIn('none outside the results above', out)
+        self.assertEqual(1, out.count('! 2 shared names were skipped, each is in more than 6 sessions'))
+
+    def test_common_names_do_not_change_a_successful_link(self):
+        self.make('quokka pdf_layout.py rare_margin.py', 'rare_margin.py')
+        for i in range(6):
+            self.session('more%d' % i, ('user', 'pdf_layout.py'))
+        out = self.linked('quokka')
+        self.assertIn('shares rare_margin.py with result 1', out)
+        self.assertNotIn('shared name', out)
 
     def test_generic_names_link_nothing(self):
         self.make('quokka: update README.md and package.json', 'read README.md and package.json')
-        self.assertIn('none outside the results above', self.linked('quokka'))
+        out = self.linked('quokka')
+        self.assertIn('none outside the results above', out)
+        self.assertNotIn('shared name', out)
 
     def test_automated_runs_neither_link_nor_make_a_name_common(self):
         for i in range(8):
@@ -75,7 +98,9 @@ class LinkedTest(HotmemTest):
         out = self.linked('quokka')
         self.assertIn('other.jsonl', out)
         self.assertNotIn('job', out)
-        self.assertIn('none outside', self.linked('--all', 'quokka'))                   # --all counts them: ten sessions
+        out = self.linked('--all', 'quokka')                                          # --all counts them: ten sessions
+        self.assertIn('none outside', out)
+        self.assertIn('! 1 shared name was skipped, it is in more than 6 sessions', out)
 
     def test_a_result_above_is_not_repeated(self):
         self.make(other='quokka margins in pdf_layout.py')
