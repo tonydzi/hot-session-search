@@ -23,7 +23,9 @@ _FILE = (r'(?<![\w.-])\w[\w.-]{0,100}\.(?:py|pyi|ipynb|js|jsx|mjs|cjs|ts|tsx|vue
 # retry_budget, INVOICE_DIR; not a folder inside a path. The first '_' is matched on purpose: with `\w*` in front, a long
 # run of underscores took quadratic time
 _CODE_NAME = r'(?<![\w./\\-])_*[^\W_]+_\w+' + _END
-NAME = re.compile(_FILE + '|' + _CODE_NAME, re.I)
+# Dockerfile, Makefile, .env.example and suffixed variants (Dockerfile.worker, .env.staging.example).
+_WELL_KNOWN = (r'(?<![\w.-])(?:(?:dockerfile|makefile|justfile|procfile|gemfile|rakefile|vagrantfile|brewfile)(?:\.[a-z0-9_-]+)?|\.env(?:\.[a-z0-9_-]+)?\.example)' + _END)
+NAME = re.compile(_WELL_KNOWN + '|' + _FILE + '|' + _CODE_NAME, re.I)
 # a dash may stand in front: Codex names its files rollout-DATE-ID.jsonl
 SESSION_ID = re.compile(r'(?<!\w)[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}(?![\w-])', re.I)
 # Names that nearly every project has. In a small index the MOST_SESSIONS rule alone would not stop them.
@@ -31,7 +33,7 @@ GENERIC = frozenset('''readme.md changelog.md claude.md agents.md skill.md memor
     package.json package-lock.json tsconfig.json settings.json config.json config.yaml config.yml pyproject.toml
     cargo.toml index.html index.js index.ts main.py main.go main.rs app.py app.js utils.py __init__.py __main__
     setup.py conftest.py docker-compose.yml node.js next.js vue.js react.js three.js d3.js node_modules snake_case
-    file_path tool_use'''.split())
+    file_path tool_use dockerfile makefile justfile procfile gemfile rakefile vagrantfile brewfile .env.example'''.split())
 
 
 def names_in(text):

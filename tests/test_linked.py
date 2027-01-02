@@ -48,6 +48,19 @@ class LinkedTest(HotmemTest):
         self.assertIn('other.jsonl', out)
         self.assertNotIn('prose.jsonl', out)
 
+    def test_a_well_known_variant_links(self):
+        self.make('quokka builds from Dockerfile.worker', 'the worker image is Dockerfile.worker')
+        out = self.linked('quokka')
+        self.assertIn('other.jsonl', out)
+        self.assertIn('shares dockerfile.worker with result 1', out)
+
+    def test_plain_well_known_names_do_not_link(self):
+        self.make('quokka uses the Dockerfile and Makefile, see .env.example',
+                  'edit the Dockerfile, Makefile and .env.example')
+        out = self.linked('quokka')
+        self.assertNotIn('other.jsonl', out)
+        self.assertIn('none outside the results shares', out)
+
     def test_a_session_id_links_in_both_directions(self):
         self.session(ID_A, ('user', 'quokka, continue from ' + ID_B))
         self.session(ID_B, ('user', 'the first plan'))
