@@ -20,7 +20,7 @@ The first part is exactly what a search without `--linked` prints. The second pa
 ## How it works
 
 1. Leave out raw evidence and automated runs (with `--all`, automated runs stay in), then take the best three of the printed results that remain. They can be, say, results 2, 4 and 5.
-2. Collect the names in their text: file names, code names with an underscore such as `retry_budget`, and session ids.
+2. Collect the names in their text: file names (including well-known extensionless variants such as `Dockerfile.worker` and `.env.staging.example`; the plain `Dockerfile`, `Makefile` and `.env.example` are too common to link on), code names with an underscore such as `retry_budget`, and session ids.
 3. Look up which other sessions hold the same name. A name found in more than six sessions links nothing, and neither do names that many projects have, such as `README.md`.
 4. Rank by how many names are shared and how rare they are. A session id counts as much as a name that only two sessions share.
 
