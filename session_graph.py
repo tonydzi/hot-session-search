@@ -22,7 +22,7 @@ _FILE = (r'(?<![\w.-])\w[\w.-]{0,100}\.(?:py|pyi|ipynb|js|jsx|mjs|cjs|ts|tsx|vue
          r'|toml|ini|cfg|conf|xml|pdf|docx|xlsx|pptx)' + _END)
 # retry_budget, INVOICE_DIR; not a folder inside a path. The first '_' is matched on purpose: with `\w*` in front, a long
 # run of underscores took quadratic time
-_CODE_NAME = r'(?<![\w./\\-])_*[^\W_]+_\w+' + _END
+_CODE_NAME = r'(?<![\w/\\-])_*[^\W_]+_\w+' + _END
 NAME = re.compile(_FILE + '|' + _CODE_NAME, re.I)
 # a dash may stand in front: Codex names its files rollout-DATE-ID.jsonl
 SESSION_ID = re.compile(r'(?<!\w)[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}(?![\w-])', re.I)

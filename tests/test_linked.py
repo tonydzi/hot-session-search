@@ -277,8 +277,15 @@ class LinkedTest(HotmemTest):
     def test_what_counts_as_a_name(self):
         for text, want in (('see ./src/Pdf_Layout.py.', ['pdf_layout.py']), (r'C:\work\old_app\step.sql', ['step.sql']),
                            ('INVOICE_DIR=1 and a_b', ['invoice_dir']), ('a.py', ['a.py']), ('data.py.bak', []), ('version 3.9, example.com, e.g. this', []),
-                           ('/home/jane_example/notes', []), ('_private_name()', ['_private_name'])):
+                           ('/home/jane_example/notes', []), ('_private_name()', ['_private_name']),
+                           ('self.retry_budget', ['retry_budget']), ('my_data.py.bak', []),
+                           ('https://api.my_service.com/v1/my_endpoint', [])):
             self.assertEqual(want, session_graph.names_in(text), text)
+
+    def test_dotted_code_name_links_to_bare_code_name(self):
+        self.session('job-a', ('user', 'quokka checks self.retry_budget here'))
+        self.session('job-b', ('user', 'we raised retry_budget yesterday'))
+        self.assertIn('shares retry_budget', self.linked('quokka'))
 
 
 if __name__ == '__main__':
