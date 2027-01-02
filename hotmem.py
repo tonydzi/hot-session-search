@@ -1202,8 +1202,10 @@ def coverage_rows(con, last):
 def coverage(args):
     as_json, ignore, rest = '--json' in args, set(), [a for a in args if a != '--json']
     if len(rest) == 2 and rest[0] == '--ignore':
-        ignore = set(rest[1].split(','))
-    elif rest:
+        ignore = {name.strip() for name in rest[1].split(',')}
+        if '' not in ignore and not any(name.startswith('--') for name in ignore):
+            rest = []
+    if rest:
         print('usage: hotmem.py coverage [--json] [--ignore NAME[,NAME]]')
         return USAGE
     if not DB.exists():
