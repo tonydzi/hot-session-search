@@ -553,15 +553,15 @@ def _lock_is_dead(lock):
         pid, host = int(owner['pid']), owner['host']
     except FileNotFoundError:
         return True
-    except (OSError, ValueError, KeyError, TypeError):
+    except (OSError, ValueError, KeyError, TypeError, OverflowError):
         return False                                          # lock from 1.0 or half written: wait for the timeout
-    if os.name != 'posix' or host != socket.gethostname():    # os.kill(pid, 0) is not a harmless probe on Windows
+    if pid <= 0 or os.name != 'posix' or host != socket.gethostname():    # os.kill(pid, 0) is not a harmless probe on Windows
         return False
     try:
         os.kill(pid, 0)
     except ProcessLookupError:
         return True
-    except OSError:
+    except (OSError, OverflowError):
         pass
     return False
 
